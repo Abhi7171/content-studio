@@ -11,7 +11,10 @@ BUCKET = os.environ.get("STORAGE_BUCKET", "media")
 
 def _base() -> tuple[str, dict[str, str]]:
     url = os.environ["SUPABASE_URL"].rstrip("/")
-    key = os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    key = os.environ.get("SUPABASE_SECRET_KEY") or os.environ["SUPABASE_SERVICE_ROLE_KEY"]
+    if key.startswith("sb_secret_"):
+        # New-style secret keys are not JWTs: they go in the apikey header only.
+        return url, {"apikey": key}
     return url, {"Authorization": f"Bearer {key}", "apikey": key}
 
 
