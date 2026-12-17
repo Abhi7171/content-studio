@@ -47,9 +47,23 @@ def _ctx(conn) -> pipeline.Ctx:
     return ctx
 
 
+def _check_schema(conn) -> None:
+    """Fail fast, with a readable message, if DATABASE_URL points at the wrong database."""
+    from urllib.parse import urlparse
+    u = urlparse(os.environ.get("DATABASE_URL", ""))
+    where = f"host={u.hostname} user={u.username} db={u.path.lstrip('/')}"
+    ok = conn.execute("select to_regprocedure('public.claim_job(text, job_kind[])') is not null as ok").fetchone()["ok"] \
+        if conn.execute("select to_regtype('public.job_kind') is not null as t").fetchone()["t"] else False
+    print(f"connected to {where}", flush=True)
+    if not ok:
+        sys.exit(f"DATABASE_URL ({where}) has no Content Studio schema. "
+                 f"Expected the Supabase project 'content-studio' (user postgres.wportdianuohqybzxtus).")
+
+
 def loop(kinds: list[str], idle_s: float = 15) -> None:
     signal.signal(signal.SIGTERM, _sigterm)
     conn = db.connect()
+    _check_schema(conn)
     ctx = _ctx(conn)
     name = f"{socket.gethostname()}:{os.getpid()}"
     print(f"worker {name} handling {kinds}", flush=True)
