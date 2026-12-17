@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { siteOrigin } from "@/lib/site";
 
 export async function proxy(req: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL, key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -17,7 +18,7 @@ export async function proxy(req: NextRequest) {
   });
   const { data } = await sb.auth.getUser();
   const open = req.nextUrl.pathname.startsWith("/login") || req.nextUrl.pathname.startsWith("/auth");
-  if (!data.user && !open) return NextResponse.redirect(new URL("/login", req.url));
+  if (!data.user && !open) return NextResponse.redirect(`${siteOrigin(req.headers)}/login`);
   return res;
 }
 export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
