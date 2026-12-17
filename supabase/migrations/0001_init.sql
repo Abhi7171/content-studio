@@ -416,3 +416,7 @@ end $$;
 
 revoke all on function decide_video(uuid, decision, text, timestamptz) from public;
 grant execute on function decide_video(uuid, decision, text, timestamptz) to authenticated;
+
+-- Queue and budget functions are for the server-side worker only.
+revoke all on function claim_job(text, job_kind[]), complete_job(bigint, jsonb), fail_job(bigint, text),
+  requeue_stale_jobs(interval), month_spend_inr(uuid), budget_left_inr(uuid) from public, anon, authenticated;
